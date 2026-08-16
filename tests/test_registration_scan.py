@@ -90,6 +90,23 @@ def test_unknown_kind_reports_error(tmp_path):
     assert "error" in res["x"]
 
 
+def test_invalid_regex_reports_clear_error(tmp_path):
+    root = tmp_path
+    (root / "agents").mkdir()
+    (root / "agents" / "a.py").write_text("X_ROLE = AgentRole('x')\n", encoding="utf-8")
+    cfg = {"checks": {"bad": {
+        "kind": "regex-defined-vs-regex-registry",
+        "defined_glob": "agents/*.py",
+        "defined_skip": [],
+        "defined_pattern": r"^(\w+_ROLE",   # unterminated group
+        "registry_file": "agents/__init__.py",
+        "registry_pattern": r"\b(\w+)\b",
+    }}}
+    res = registration_scan.run_config(root, cfg)
+    assert "error" in res["bad"]
+    assert "defined_pattern" in res["bad"]["error"]
+
+
 def test_ast_inherits_pattern(tmp_path):
     root = tmp_path
     (root / "checkers").mkdir()
@@ -110,6 +127,62 @@ def test_ast_inherits_pattern(tmp_path):
     }}}
     res = registration_scan.run_config(root, cfg)
     assert res["checkers"]["missing"] == ["BarChecker"]
+
+
+def test_scope_extraction_tolerates_return_annotation(tmp_path):
+    """The scope regex must not silently stop matching when a signature gains
+    a return-type annotation (the exact drift that broke the original CAS tool
+    against its own coordinator.py)."""
+    root = tmp_path
+    (root / "checkers").mkdir()
+    (root / "checkers" / "a.py").write_text(
+        "class FooChecker(BaseChecker):\n    pass\n", encoding="utf-8")
+    (root / "coordinator.py").write_text(
+        "def _build_checkers() -> list[BaseChecker]:\n"
+        '    """factory"""\n'
+        "    return [\n"
+        "        FooChecker(),\n"
+        "    ]\n",
+        encoding="utf-8")
+    body = registration_scan._function_body(
+        (root / "coordinator.py").read_text(encoding="utf-8"), "_build_checkers")
+    assert "FooChecker()" in body
+    cfg = {"checks": {"checkers": {
+        "kind": "regex-defined-vs-regex-registry",
+        "defined_glob": "checkers/*.py",
+        "defined_skip": [],
+        "defined_pattern": "ast-inherits:BaseChecker",
+        "registry_file": "coordinator.py",
+        "registry_pattern": r"(\w+Checker)\(\)",
+        "registry_scope": "_build_checkers",
+    }}}
+    res = registration_scan.run_config(root, cfg)
+    assert res["checkers"]["missing"] == []
+
+
+def test_router_kind_skip_files(tmp_path):
+    root = tmp_path
+    (root / "api").mkdir()
+    (root / "api" / "a.py").write_text("router = APIRouter()\n", encoding="utf-8")
+    (root / "api" / "ws.py").write_text("router = APIRouter()\n", encoding="utf-8")
+    (root / "api" / "router.py").write_text(
+        "from .a import router as a_router\ninclude_router(a_router)\n",
+        encoding="utf-8")
+    cfg = {"checks": {"api": {
+        "kind": "router-modules-vs-router-py",
+        "api_dir": "api",
+        "router_file": "api/router.py",
+        "skip_files": ["ws.py"],
+    }}}
+    res = registration_scan.run_config(root, cfg)
+    assert res["api"]["missing"] == []
+    cfg_no_skip = {"checks": {"api": {
+        "kind": "router-modules-vs-router-py",
+        "api_dir": "api",
+        "router_file": "api/router.py",
+    }}}
+    res2 = registration_scan.run_config(root, cfg_no_skip)
+    assert res2["api"]["missing"] == ["ws (no import)"]
 
 
 def test_selftest_passes():

@@ -100,10 +100,16 @@ def registration(root: str, config: str = _registration.DEFAULT_CONFIG) -> dict[
 
 
 # ── MCP registration (optional dependency) ─────────────────────────
+# FastMCP lives in the standalone `fastmcp` package (current) or in older
+# `mcp.server.fastmcp` (mcp SDK 1.x). Support both; neither → plain handlers
+# still work and are covered by tests.
 try:
-    from mcp.server.fastmcp import FastMCP  # type: ignore
+    from fastmcp import FastMCP
 except ImportError:  # pragma: no cover
-    FastMCP = None  # type: ignore[assignment,misc]
+    try:
+        from mcp.server.fastmcp import FastMCP  # type: ignore
+    except ImportError:  # pragma: no cover
+        FastMCP = None  # type: ignore[assignment,misc]
 
 
 def _build_server():

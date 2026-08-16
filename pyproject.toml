@@ -25,7 +25,10 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-mcp = ["mcp>=1.0"]
+# `mcp` extra = the MCP server. FastMCP is the standalone `fastmcp` package
+# (the modern standard); older `mcp.server.fastmcp` (mcp SDK 1.x) is also
+# supported by the code at runtime.
+mcp = ["fastmcp>=2.0"]
 dev = ["pytest>=8.0.0"]
 
 [project.scripts]

@@ -89,6 +89,32 @@ def _ast_classes_inheriting(text: str, base: str) -> list[str]:
     return out
 
 
+def _function_body(text: str, func_name: str) -> str:
+    """Indentation-based extraction of a function body.
+
+    Deliberately NOT regex-on-the-signature: signatures evolve (return type
+    annotations, multi-line params) and a signature regex silently stops
+    matching — the guard drifts away from the code it guards. Finding the
+    `def name(` line and taking everything indented until the next top-level
+    line is robust to signature changes.
+    """
+    lines = text.splitlines()
+    start = next((i for i, l in enumerate(lines)
+                  if re.match(rf"def\s+{re.escape(func_name)}\s*\(", l)), None)
+    if start is None:
+        return ""
+    body: list[str] = []
+    for line in lines[start + 1:]:
+        if not line.strip():
+            body.append(line)
+            continue
+        if line[:1] in (" ", "\t"):
+            body.append(line)
+        else:
+            break
+    return "\n".join(body)
+
+
 @_register("regex-defined-vs-regex-registry")
 def _check_regex_defined(root: Path, name: str, spec: dict) -> dict:
     defined: dict[str, str] = {}
@@ -103,18 +129,25 @@ def _check_regex_defined(root: Path, name: str, spec: dict) -> dict:
             for cls in _ast_classes_inheriting(text, base):
                 defined.setdefault(cls, str(f.relative_to(root)))
         elif pattern:
-            for m in re.finditer(pattern, text, re.MULTILINE):
+            try:
+                matches = list(re.finditer(pattern, text, re.MULTILINE))
+            except re.error as e:
+                return {"kind": "regex-defined-vs-regex-registry",
+                        "error": f"invalid defined_pattern {pattern!r}: {e}"}
+            for m in matches:
                 defined.setdefault(m.group(1), str(f.relative_to(root)))
 
     reg_text = (root / spec["registry_file"]).read_text(encoding="utf-8", errors="replace")
     scope = spec.get("registry_scope")
     if scope:
-        m = re.search(rf"def\s+{re.escape(scope)}\s*\(.*?\):(.*?)(?=\ndef\s+|\Z)",
-                      reg_text, re.DOTALL)
-        reg_text = m.group(1) if m else ""
+        reg_text = _function_body(reg_text, scope)
     # Drop commented-out registration lines before matching
     reg_text = "\n".join(l for l in reg_text.splitlines() if not l.lstrip().startswith("#"))
-    registered = set(re.findall(spec.get("registry_pattern", r"\b(\w+)\b"), reg_text))
+    try:
+        registered = set(re.findall(spec.get("registry_pattern", r"\b(\w+)\b"), reg_text))
+    except re.error as e:
+        return {"kind": "regex-defined-vs-regex-registry",
+                "error": f"invalid registry_pattern {spec.get('registry_pattern')!r}: {e}"}
     missing = sorted(set(defined) - registered)
     return {"kind": "regex-defined-vs-regex-registry",
             "defined": len(defined), "registered": len(registered),
@@ -130,8 +163,11 @@ def _check_router_modules(root: Path, name: str, spec: dict) -> dict:
     router_name = Path(spec["router_file"]).name
 
     defined: dict[str, str] = {}
+    skip = spec.get("skip_files", [])
     for f in sorted(api_dir.glob("*.py")):
         if f.name.startswith("__") or f.name == router_name:
+            continue
+        if any(fnmatch.fnmatch(f.name, s) for s in skip):
             continue
         text = f.read_text(encoding="utf-8", errors="replace")
         if re.search(r"router\s*=\s*APIRouter|APIRouter\(", text):
@@ -197,7 +233,11 @@ def _check_enum_registry(root: Path, name: str, spec: dict) -> dict:
     enum_text = (root / spec["enum_file"]).read_text(encoding="utf-8", errors="replace")
     members = _enum_members(enum_text, spec["enum_class"])
     reg_text = (root / spec["registry_file"]).read_text(encoding="utf-8", errors="replace")
-    registered = set(re.findall(spec["registry_pattern"], reg_text))
+    try:
+        registered = set(re.findall(spec["registry_pattern"], reg_text))
+    except re.error as e:
+        return {"kind": "enum-vs-registry-plus-integration",
+                "error": f"invalid registry_pattern {spec['registry_pattern']!r}: {e}"}
     missing = [m for m in members if m not in registered]
     skip = set(spec.get("skip_enum", []))
 

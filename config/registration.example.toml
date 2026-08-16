@@ -5,6 +5,10 @@
 # "defined" somewhere must appear in a "registry" somewhere else. See
 # `src/repo_health/registration_scan.py` for the four supported kinds.
 #
+# NOTE on quoting: single-quoted TOML strings ('...') are LITERAL — no escaping
+# happens, so write regex backslashes as-is (`\s`, `\(`, `\b`). If you use
+# double-quoted TOML strings, backslashes must be doubled (`\\s`).
+#
 # Kinds:
 #   1. regex-defined-vs-regex-registry — defined by regex (or AST base-class
 #      scan via `ast-inherits:<Base>`) across files; must appear in a registry
@@ -22,9 +26,9 @@
 kind = "regex-defined-vs-regex-registry"
 defined_glob = "src/agents/*.py"
 defined_skip = ["__*.py", "_*.py", "model_alias.py", "role_checker.py"]
-defined_pattern = '^(\w+_ROLE)\\s*=\\s*AgentRole\\('
+defined_pattern = '^(\w+_ROLE)\s*=\s*AgentRole\('
 registry_file = "src/agents/__init__.py"
-registry_pattern = '\\b(\\w+_ROLE)\\b'
+registry_pattern = '\b(\w+_ROLE)\b'
 
 [checks.checkers]
 kind = "regex-defined-vs-regex-registry"
@@ -32,13 +36,14 @@ defined_glob = "src/maintenance/checkers/*.py"
 defined_skip = ["__*.py", "base.py"]
 defined_pattern = "ast-inherits:BaseChecker"
 registry_file = "src/maintenance/coordinator.py"
-registry_pattern = '(\\w+Checker)\\(\\)'
+registry_pattern = '(\w+Checker)\(\)'
 registry_scope = "_build_checkers"
 
 [checks.api_routes]
 kind = "router-modules-vs-router-py"
 api_dir = "backend/api"
 router_file = "backend/api/router.py"
+skip_files = ["ws.py"]   # WebSocket mounted in main.py, not router.py
 
 [checks.frontend_sidebar]
 kind = "page-routes-vs-hrefs"
@@ -52,7 +57,7 @@ kind = "enum-vs-registry-plus-integration"
 enum_file = "src/llm/base.py"
 enum_class = "LLMProvider"
 registry_file = "src/llm/factory.py"
-registry_pattern = 'LLMProvider\\.(\\w+)\\]'
+registry_pattern = 'LLMProvider\.(\w+)\]'
 skip_enum = ["OLLAMA"]
 integration = [
   { label = ".env.example", file = ".env.example", pattern = "{UPPER}_API_KEY=" },

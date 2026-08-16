@@ -166,6 +166,7 @@ def render(summary: dict, path: str) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="evidence-gate decision log calibration")
+    parser.add_argument("--root", default=".", help="repository root (default: .)")
     parser.add_argument("--path", default=str(DEFAULT_LOG_PATH), help="JSONL log path")
     parser.add_argument("--min-samples", type=int, default=50,
                         help="minimum records before a calibration conclusion (default 50)")
@@ -179,11 +180,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.selftest:
         return selftest()
 
+    # a relative --path is resolved against --root so that
+    # `repo-health all --root X` behaves uniformly across subcommands
     path = Path(args.path)
+    if not path.is_absolute():
+        path = Path(args.root).resolve() / path
     records = _load_records(path)
     if not records:
         print(f"== Evidence gate calibration summary ==")
-        print(f"log path: {args.path}")
+        print(f"log path: {path}")
         print("records: 0 — no data yet. The gate records as it runs.")
         return 0
 
@@ -192,7 +197,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         print(json.dumps(summary, ensure_ascii=False, indent=1))
     else:
-        render(summary, args.path)
+        render(summary, str(path))
     return 0
 
 
