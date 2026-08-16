@@ -4,7 +4,7 @@ Run with stdio transport:
 
     python -m repo_health.mcp_server
 
-Requires the optional dependency:  pip install "repo-health[mcp]"
+Requires the optional dependency:  pip install "dsh-repo-health[mcp]"
 
 All tools are read-only: they report and compare against existing baselines but
 never write them (baselines are managed through the CLI). Large repositories
@@ -125,5 +125,5 @@ def _build_server():
 
 if __name__ == "__main__":
     if FastMCP is None:
-        raise SystemExit("mcp is not installed; run: pip install 'repo-health[mcp]'")
+        raise SystemExit("mcp is not installed; run: pip install 'dsh-repo-health[mcp]'")
     _build_server().run()

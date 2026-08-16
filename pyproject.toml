@@ -3,7 +3,7 @@ requires = ["setuptools>=75.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "repo-health"
+name = "dsh-repo-health"
 version = "0.1.0"
 description = "Read-only repository health scanners: definition drift, unwired-module reachability, prompt bloat, evidence-gate calibration, and registration completeness. Ships as a CLI and an MCP server."
 readme = "README.md"

@@ -14,8 +14,8 @@ A codebase rots silently. The most damaging defects are the ones no test, type c
 ## Install
 
 ```bash
-pip install "repo-health"        # CLI
-pip install "repo-health[mcp]"   # + MCP server
+pip install "dsh-repo-health"        # CLI
+pip install "dsh-repo-health[mcp]"   # + MCP server
 ```
 
 Requires Python 3.11+ (the `registration` scanner uses `tomllib`; the others run on 3.10+).
@@ -97,7 +97,7 @@ and LLM providers.
 ## MCP server (DeepSeek Harness & any MCP client)
 
 ```bash
-pip install "repo-health[mcp]"
+pip install "dsh-repo-health[mcp]"
 python -m repo_health.mcp_server
 ```
 
