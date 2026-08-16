@@ -1,0 +1,64 @@
+# Example registration checks config for repo-health.
+#
+# Copy to your repository root as `registration.toml` and adjust the paths to
+# YOUR architecture. Every `[checks.X]` declares one extension point: items
+# "defined" somewhere must appear in a "registry" somewhere else. See
+# `src/repo_health/registration_scan.py` for the four supported kinds.
+#
+# Kinds:
+#   1. regex-defined-vs-regex-registry — defined by regex (or AST base-class
+#      scan via `ast-inherits:<Base>`) across files; must appear in a registry
+#      file's regex. Optional `registry_scope` limits the registry to one
+#      function body.
+#   2. router-modules-vs-router-py — modules defining an APIRouter must be
+#      imported AND included in a central router file.
+#   3. page-routes-vs-hrefs — every page.tsx route needs an href entry in a
+#      navigation registry.
+#   4. enum-vs-registry-plus-integration — enum members must be registered in
+#      a factory AND present in every declared integration file
+#      ({provider} = lowercase name, {UPPER} = uppercase name).
+
+[checks.agent_roles]
+kind = "regex-defined-vs-regex-registry"
+defined_glob = "src/agents/*.py"
+defined_skip = ["__*.py", "_*.py", "model_alias.py", "role_checker.py"]
+defined_pattern = '^(\w+_ROLE)\\s*=\\s*AgentRole\\('
+registry_file = "src/agents/__init__.py"
+registry_pattern = '\\b(\\w+_ROLE)\\b'
+
+[checks.checkers]
+kind = "regex-defined-vs-regex-registry"
+defined_glob = "src/maintenance/checkers/*.py"
+defined_skip = ["__*.py", "base.py"]
+defined_pattern = "ast-inherits:BaseChecker"
+registry_file = "src/maintenance/coordinator.py"
+registry_pattern = '(\\w+Checker)\\(\\)'
+registry_scope = "_build_checkers"
+
+[checks.api_routes]
+kind = "router-modules-vs-router-py"
+api_dir = "backend/api"
+router_file = "backend/api/router.py"
+
+[checks.frontend_sidebar]
+kind = "page-routes-vs-hrefs"
+app_dir = "frontend/app"
+sidebar_file = "frontend/app/sidebar.tsx"
+skip_hrefs = ["/"]
+skip_routes = ["/runs/[id]"]
+
+[checks.llm_providers]
+kind = "enum-vs-registry-plus-integration"
+enum_file = "src/llm/base.py"
+enum_class = "LLMProvider"
+registry_file = "src/llm/factory.py"
+registry_pattern = 'LLMProvider\\.(\\w+)\\]'
+skip_enum = ["OLLAMA"]
+integration = [
+  { label = ".env.example", file = ".env.example", pattern = "{UPPER}_API_KEY=" },
+  { label = "backend/config.py Settings", file = "backend/config.py", pattern = "{provider}_api_key" },
+  { label = "backend/api/chat.py fallback", file = "backend/api/chat.py", pattern = '_chat_api_key("{provider}")' },
+  { label = "tests/test_config_models.py all-providers", file = "tests/test_config_models.py", pattern = '"{provider}"' },
+  { label = "frontend defaults.ts PROVIDERS", file = "frontend/config/defaults.ts", pattern = '{UPPER}: "{provider}"' },
+  { label = "frontend LLMModelSelector FALLBACK", file = "frontend/components/pipeline/LLMModelSelector.tsx", pattern = "{provider}: [" },
+]
