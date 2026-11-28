@@ -8,7 +8,7 @@ version = "0.1.1"
 description = "Read-only repository health scanners: definition drift, unwired-module reachability, prompt bloat, evidence-gate calibration, and registration completeness. Ships as a CLI and an MCP server."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = { text = "PolyForm Noncommercial License 1.0.0" }
 authors = [{ name = "Chen (Jarry) Pan" }]
 keywords = [
     "deepseek-harness", "dsh", "dsh-plugin", "code-quality", "audit",
