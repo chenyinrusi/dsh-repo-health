@@ -133,6 +133,6 @@ The scanners share a discipline learned the hard way:
 
 ## License
 
-[PolyForm Noncommercial License 1.0.0](LICENSE). Free for personal, educational, research, and other noncommercial use. **Commercial use requires a paid license** — contact the maintainer (GitHub [@chenyinrusi](https://github.com/chenyinrusi)) to arrange one.
+[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). Free to use, modify, and distribute for any purpose, including commercial use — except by Anthropic, PBC and its affiliates, who are excluded. This is a source-available license, not OSI-approved open source.
 
-Versions released before 2026-11-28 keep their original license.
+Versions released before 2026-12-21 keep the license they were released under: PolyForm Noncommercial 1.0.0 from 2026-11-28, and their original license before that.
